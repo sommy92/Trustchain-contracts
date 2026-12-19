@@ -8,6 +8,9 @@ export interface InitParams {
   disputeResolutionLimit: bigint;
 }
 
+/** Disambiguated alias for the dispute resolution contract's `InitParams`. */
+export type DisputeInitParams = InitParams;
+
 export interface AddAdminParams {
   caller: string;
   newAdmin: string;
@@ -87,6 +90,9 @@ export interface RaiseDisputeParams {
   caller: string;
   deliveryId: bigint;
 }
+
+/** Disambiguated alias for the dispute resolution contract's `RaiseDisputeParams`. */
+export type DisputeRaiseDisputeParams = RaiseDisputeParams;
 
 export interface AddEvidenceHashParams {
   caller: string;

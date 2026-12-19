@@ -131,13 +131,13 @@ export class FleetManagementClient {
    * Return the admin-proposed owner reassignment pending for `fleetId`, or
    * `null` when none is pending. Lets the incoming owner inspect who proposed
    * the change before calling `acceptFleetOwnerReassignment`.
-   * Exposes the on-chain `get_pending_fleet_owner_reassignment` query.
+   * Exposes the on-chain `get_pending_owner_reassignment` query.
    */
   async getPendingFleetOwnerReassignment(
     fleetId: bigint,
     options?: ContractInvokeOptions,
   ): Promise<FleetManagementTypes.PendingFleetOwnerReassignment | null> {
-    const value = await this.invoker.call('get_pending_fleet_owner_reassignment', [u64(fleetId)], options);
+    const value = await this.invoker.call('get_pending_owner_reassignment', [u64(fleetId)], options);
     return value == null ? null : decodePendingFleetOwnerReassignment(value);
   }
 
@@ -282,7 +282,7 @@ function decodePendingContractAddress(value: unknown, source: string): FleetMana
 }
 
 function decodePendingFleetOwnerReassignment(value: unknown): FleetManagementTypes.PendingFleetOwnerReassignment {
-  const source = 'get_pending_fleet_owner_reassignment';
+  const source = 'get_pending_owner_reassignment';
   const record = asRecord(value, source);
   return {
     newOwner: String(requireField(record, 'new_owner', source)),

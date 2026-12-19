@@ -119,4 +119,6 @@ export interface ReputationAwardedEvent {
   newScore: number;
 }
 
+export type IdentityInitParams = InitParams;
+
 export { DriverProfile, DriverTier, ReputationConfig, UserProfile };

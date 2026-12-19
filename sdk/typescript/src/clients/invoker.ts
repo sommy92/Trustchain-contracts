@@ -9,8 +9,10 @@ import {
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk';
-import { ContractInvokeOptions } from '../types/common.types';
+import { ContractInvokeOptions, Signer } from '../types/common.types';
 import { formatSorobanError } from './error-codes';
+
+export type { Signer };
 
 export type ScVal = xdr.ScVal;
 

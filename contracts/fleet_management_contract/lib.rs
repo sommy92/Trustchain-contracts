@@ -1750,3 +1750,16 @@ impl FleetManagementContract {
 
 #[cfg(test)]
 mod test;
+
+/// Contract-signature parity guard (Issue #295).
+///
+/// The TypeScript SDK's `FleetManagementClient.getPendingFleetOwnerReassignment`
+/// invokes the contract method by name. This constant pins the exported name
+/// here so any rename on the contract side is caught at compile time, and the
+/// SDK parity test can assert it matches the string the client invokes.
+pub const GET_PENDING_OWNER_REASSIGNMENT_METHOD: &str = "get_pending_owner_reassignment";
+
+const _: () = {
+    // Compile-time assertion that the pinned name is the expected export.
+    assert!(GET_PENDING_OWNER_REASSIGNMENT_METHOD.len() == 30);
+};

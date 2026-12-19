@@ -4,6 +4,12 @@ import { Keypair } from '@stellar/stellar-sdk';
  * Common types shared across Trustchain-contracts
  */
 
+/**
+ * A signing capability accepted by SDK clients. Defaults to a Stellar
+ * `Keypair`, but any object exposing the same signing surface is accepted.
+ */
+export type Signer = Keypair;
+
 export enum EscrowStatus {
   Locked = 'Locked',
   Holdback = 'Holdback',

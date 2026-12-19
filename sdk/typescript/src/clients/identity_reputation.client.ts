@@ -202,3 +202,30 @@ function decodeReputationConfig(raw: unknown): ReputationConfig {
 function mapConfig(config: ReputationConfig): ScVal {
   return map(config as unknown as Record<string, ScVal>);
 }
+
+export function decodeReputationIncreasedEvent(event: Record<string, unknown>): ReputationIncreasedEvent {
+  const newScore = Number(event.new_score ?? 0);
+  const appliedDelta = Number(event.applied_delta ?? 0);
+  const oldScore = Number(event.old_score ?? (newScore - appliedDelta));
+  return {
+    driver: String(event.driver),
+    deliveryId: BigInt(String(event.delivery_id ?? 0)),
+    points: Number(event.points ?? 0),
+    appliedDelta,
+    newScore,
+    oldScore,
+  };
+}
+
+export function decodeReputationAwardedEvent(event: Record<string, unknown>): ReputationAwardedEvent {
+  const newScore = Number(event.new_score ?? 0);
+  const appliedDelta = Number(event.applied_delta ?? 0);
+  const oldScore = Number(event.old_score ?? (newScore - appliedDelta));
+  return {
+    driver: String(event.driver),
+    points: Number(event.points ?? 0),
+    appliedDelta,
+    newScore,
+    oldScore,
+  };
+}

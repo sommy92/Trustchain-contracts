@@ -9,12 +9,26 @@ use soroban_sdk::{
 
 proptest! {
     #[test]
-    fn transition_matrix_is_exact(from in 0u8..6, to in 0u8..6) {
-        let states = [DeliveryStatus::Pending, DeliveryStatus::Active,
-            DeliveryStatus::InTransit, DeliveryStatus::Delivered,
-            DeliveryStatus::Disputed, DeliveryStatus::Cancelled];
-        // (2,5) = InTransit → Cancelled added for Issue #300
-        let expected = matches!((from, to), (0,1)|(0,5)|(1,2)|(1,4)|(1,5)|(2,3)|(2,4)|(2,5)|(3,4)|(4,3));
+    fn transition_matrix_is_exact(from in 0u8..7, to in 0u8..7) {
+        let states = [
+            DeliveryStatus::Pending,
+            DeliveryStatus::Active,
+            DeliveryStatus::InTransit,
+            DeliveryStatus::Delivered,
+            DeliveryStatus::Disputed,
+            DeliveryStatus::Resolved,
+            DeliveryStatus::Cancelled,
+        ];
+        // Mirrors `validate_transition` exactly, including (2,5) = InTransit → Cancelled
+        // (Issue #300), (3,5) = Delivered → Cancelled, and (4,6) = Disputed → Resolved.
+        let expected = matches!(
+            (from, to),
+            (0, 1) | (0, 5)
+                | (1, 2) | (1, 4) | (1, 5)
+                | (2, 3) | (2, 4) | (2, 5)
+                | (3, 4) | (3, 5)
+                | (4, 3) | (4, 6)
+        );
         prop_assert_eq!(validate_transition(states[from as usize], states[to as usize]).is_ok(), expected);
     }
 }
@@ -259,7 +273,14 @@ impl MockReputationContract {
             .set(&Symbol::new(&_env, "rep_inc"), &driver);
     }
 
-    pub fn decrease_reputation(_env: Env, _caller: Address, driver: Address, _points: u32) {
+    pub fn decrease_reputation(
+        _env: Env,
+        _caller: Address,
+        driver: Address,
+        _delivery_id: u64,
+        _points: u32,
+        _reason: u32,
+    ) {
         _env.storage()
             .temporary()
             .set(&Symbol::new(&_env, "rep_dec"), &driver);
@@ -2953,6 +2974,48 @@ fn test_resolve_dispute_rejects_unauthorized_caller() {
         Err(Ok(err)) => assert_eq!(err, TrustchainError::Unauthorized.into()),
         _ => panic!("Expected TrustchainError::Unauthorized"),
     }
+}
+
+/// Issue #288: `admin_refund_holdback` must work against the real
+/// `IdentityReputationContract` (five-argument `decrease_reputation` ABI),
+/// not just the mock.
+#[test]
+fn test_admin_refund_holdback_with_real_identity_reputation_contract() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let escrow_id = env.register(MockEscrowContract, ());
+    let identity_id = env.register(identity_reputation_contract::IdentityReputationContract, ());
+    let contract_id = env.register(DeliveryContract, ());
+    let client = DeliveryContractClient::new(&env, &contract_id);
+
+    let admin = Address::generate(&env);
+    let driver = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    let dispute_id = Address::generate(&env);
+
+    client.init(&admin, &escrow_id);
+    client.set_dispute_resolution_contract(&admin, &dispute_id);
+    let identity_client =
+        identity_reputation_contract::IdentityReputationContractClient::new(&env, &identity_id);
+    identity_client.init(&admin, &contract_id, &dispute_id);
+    client.set_identity_reputation_contract(&admin, &identity_id);
+    identity_client.register_driver(&driver);
+    set_mock_escrow_parties(&env, &escrow_id, &admin, &recipient, &driver);
+
+    let delivery_id = client.create_delivery(&admin, &recipient, &get_test_metadata(&env, 1));
+    client.assign_driver(&admin, &delivery_id, &driver);
+    client.mark_in_transit(&driver, &delivery_id);
+    client.confirm_delivery(&recipient, &delivery_id);
+    assert_eq!(client.get_delivery(&delivery_id).status, DeliveryStatus::Delivered);
+
+    let score_before = identity_client.get_driver_profile(&driver).reputation_score;
+    client.admin_refund_holdback(&admin, &delivery_id);
+    let score_after = identity_client.get_driver_profile(&driver).reputation_score;
+
+    assert!(
+        score_after < score_before,
+        "admin_refund_holdback must decrease driver reputation via the real contract"
+    );
 }
 
 #[test]

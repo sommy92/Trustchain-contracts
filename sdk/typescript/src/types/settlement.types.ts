@@ -3,6 +3,9 @@ export interface InitParams {
   escrowContract: string;
 }
 
+/** Disambiguated alias for the settlement contract's `InitParams`. */
+export type SettlementInitParams = InitParams;
+
 export interface SetDriverPreferenceParams {
   driver: string;
   toToken: string;

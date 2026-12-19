@@ -33,6 +33,9 @@ export interface InitParams {
   platformFeeBps: number;
 }
 
+/** Disambiguated alias for the escrow `InitParams` interface. */
+export type EscrowInitParams = InitParams;
+
 export interface UpdatePlatformFeeParams {
   admin: string;
   newFeeBps: number;
@@ -85,6 +88,9 @@ export interface RaiseDisputeParams {
   caller: string;
   deliveryId: bigint;
 }
+
+/** Disambiguated alias for the escrow `RaiseDisputeParams` interface. */
+export type EscrowRaiseDisputeParams = RaiseDisputeParams;
 
 export interface ResolveDisputeParams {
   caller: string;

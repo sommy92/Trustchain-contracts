@@ -1731,7 +1731,9 @@ impl DeliveryContract {
                         &env,
                         env.current_contract_address().into_val(&env),
                         driver_addr.into_val(&env),
+                        u64::from(delivery_id).into_val(&env),
                         1u32.into_val(&env),
+                        0u32.into_val(&env),
                     ],
                 );
             }
